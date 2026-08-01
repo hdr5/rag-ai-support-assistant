@@ -2,8 +2,6 @@
 
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, AIMessage
-from dotenv import load_dotenv
-from langchain_core.messages import HumanMessage, AIMessage
 from rag.pipeline import run_rag
 
 
@@ -58,3 +56,16 @@ def ask_for_help(query: str, session_id: str = "default", language: str = "Hebre
         language=language,
         session_id=session_id
     )
+
+if __name__ == "__main__":
+
+    while True:
+
+        query = input("\nUser: ")
+
+        if query.lower() == "exit":
+            break
+
+        answer = chat(query)
+
+        print("\nAI:", answer)

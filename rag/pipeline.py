@@ -20,7 +20,7 @@ def run_rag(state):
     print("ANALYSIS:", analysis)
 
     action = analysis["action"]
-
+    print("ACTION:", action)
     # =====================================
     # GREETING
     # =====================================

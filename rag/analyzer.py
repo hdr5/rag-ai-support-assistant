@@ -54,24 +54,51 @@ Examples:
 "מכשיר לא עובד"
 → support issue
 
-Return ONLY valid JSON:
+Return ONLY one JSON object.
+
+Rules:
+- action MUST contain exactly ONE value.
+- Never combine values.
+- Never use "/".
+- Do not add explanations.
+
+Allowed actions:
+"greeting"
+"rag"
+"clarify"
+"reject"
+
+Example:
 
 {{
-  "intent": "greeting/support/irrelevant",
-  "action": "greeting/rag/clarify/reject",
-  "topic": "...",
-  "is_new_topic": true,
+  "intent": "greeting",
+  "action": "greeting",
+  "topic": null,
+  "is_new_topic": false,
   "needs_clarification": false,
-  "clarification_reason": "..."
+  "clarification_reason": ""
 }}
+
 """
 
     response = LLM.invoke(prompt)
 
     try:
-        return json.loads(response.content)
+
+        result = json.loads(response.content)
+
+        action = result.get("action", "")
+
+        if "/" in action:
+            action = action.split("/")[0]
+
+            result["action"] = action
+
+        return result
+
 
     except Exception:
+
 
         print("FAILED TO PARSE:", response.content)
 

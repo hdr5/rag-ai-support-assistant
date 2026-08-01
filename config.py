@@ -2,20 +2,15 @@
 import os
 from dotenv import load_dotenv
 from langchain_core.messages import trim_messages
-from langchain.chat_models import init_chat_model
-from langchain_openai import OpenAIEmbeddings
+from providers.llm_factory import get_llm
+from providers.embedding_factory import get_embeddings
 
 # load FAISS index and rebuild if data changed
 load_dotenv()
 
-api_key = os.getenv("OPENAI_API_KEY")
+LLM = get_llm()
 
-if not api_key:
-    raise ValueError("OPENAI_API_KEY is missing, Check your ..env file.")
-
-# Initialize the model
-LLM = init_chat_model("gpt-3.5-turbo", model_provider="openai")
-EMBEDDINGS_MODEL = OpenAIEmbeddings(model="text-embedding-3-large")
+EMBEDDINGS_MODEL = get_embeddings()
 
 trimmer = trim_messages(
     max_tokens=500,

@@ -20,7 +20,10 @@ def get_vector_store():
     _vector_store = FAISS.load_local(
         INDEX_PATH,
         EMBEDDINGS_MODEL,
-        allow_dangerous_deserialization=True
+        allow_dangerous_deserialization=os.getenv(
+            "ALLOW_FAISS_PICKLE",
+            "false"
+        ) == "true"
     )
 
     return _vector_store
