@@ -1,112 +1,289 @@
 # rag/analyzer.py
 
 import json
+import re
 
 from config import LLM
 
+ALLOWED_INTENTS = {
+    "greeting",
+    "support",
+    "thanks",
+    "goodbye",
+    "irrelevant"
+}
+
+ALLOWED_ACTIONS = {
+    "greeting",
+    "rag",
+    "clarify",
+    "reject"
+}
+
+
+def clean_json_response(content: str):
+    """
+    Extract JSON even if model returns:
+
+    ```json
+    {...}
+    ```
+    """
+
+    content = content.strip()
+
+    if "```" in content:
+        content = re.sub(
+            r"```(?:json)?",
+            "",
+            content
+        )
+        content = content.replace(
+            "```",
+            ""
+        )
+
+    start = content.find("{")
+    end = content.rfind("}")
+
+    if start != -1 and end != -1:
+        return content[start:end + 1]
+
+    return content
+
+
+def default_result():
+    return {
+        "intent": "support",
+        "action": "clarify",
+        "needs_clarification": True,
+        "clarification_reason": ""
+    }
+
 
 def analyze_conversation(state):
+    messages = state.get(
+        "messages",
+        []
+    )
 
-    messages = state["messages"]
+    if not messages:
+        return default_result()
 
-    history = "\n".join([
+    history = "\n".join(
         f"{m.type}: {m.content}"
-        for m in messages[-8:]
-    ])
+        for m in messages[-10:]
+    )
+
+    latest_message = (
+        messages[-1]
+        .content
+        .strip()
+    )
+    support_patterns = [
+        "support",
+        "invoice",
+        "password",
+        "login",
+        "billing",
+        "payment",
+        "refund",
+        "account",
+        "contact"
+    ]
+
+    if any(
+            word in latest_message.lower()
+            for word in support_patterns
+    ):
+        return {
+            "intent": "support",
+            "action": "rag",
+            "needs_clarification": False,
+            "clarification_reason": ""
+        }
+
+
+    conversation_mode = state.get(
+        "conversation_mode",
+        "normal"
+    )
 
     prompt = f"""
-You are analyzing a customer support conversation.
+    You are the intent classifier for a customer support RAG assistant.
 
-Conversation:
-{history}
+    Your task is to classify ONLY the latest user message.
 
-Current active topic:
-{state.get("active_topic")}
+    Conversation history:
+    {history}
 
-Current mode:
-{state.get("conversation_mode", "normal")}
+    Current conversation mode:
+    {conversation_mode}
 
-Your job:
+    Rules:
 
-Understand the latest user message in context.
+    1. If the conversation mode is "clarification",
+    the latest user message may be answering the assistant's previous question.
 
-Determine:
+    Example:
 
-- is this a greeting?
-- is this a support question?
-- is this continuing a previous topic?
-- is this a completely new topic?
-- is the message too vague?
-- should retrieval happen?
-- should clarification happen?
+    Assistant:
+    Which invoice?
 
-VERY IMPORTANT:
+    User:
+    The latest one.
 
-Do NOT assume entities.
+    Output:
+    {{
+      "intent":"support",
+      "action":"rag",
+      "needs_clarification":false,
+      "clarification_reason":""
+    }}
 
-Examples:
-"איך מגיעים למיכה"
-→ unclear entity
+    2. Company-related questions are NEVER irrelevant.
 
-"חשבוניות"
-→ vague support topic
+    3. Very short support messages may still require clarification.
 
-"מכשיר לא עובד"
-→ support issue
+    Examples:
 
-Return ONLY one JSON object.
+    "invoice"
+    "password"
+    "login"
+    "refund"
 
-Rules:
-- action MUST contain exactly ONE value.
-- Never combine values.
-- Never use "/".
-- Do not add explanations.
+    These are support requests but usually require clarification.
 
-Allowed actions:
-"greeting"
-"rag"
-"clarify"
-"reject"
+    4. Greetings are ONLY greetings.
 
-Example:
+    Examples:
 
-{{
-  "intent": "greeting",
-  "action": "greeting",
-  "topic": null,
-  "is_new_topic": false,
-  "needs_clarification": false,
-  "clarification_reason": ""
-}}
+    hello
+    hi
+    good morning
 
-"""
+    The following is NOT a greeting:
+
+    How do I contact support?
+
+    5. If the message is unrelated to customer support,
+    classify it as irrelevant.
+
+    Allowed intents:
+
+    - greeting
+    - support
+    - thanks
+    - goodbye
+    - irrelevant
+
+    Allowed actions:
+
+    - greeting
+    - rag
+    - clarify
+    - reject
+
+    Return ONLY valid JSON.
+
+    {{
+        "intent":"",
+        "action":"",
+        "needs_clarification":false,
+        "clarification_reason":""
+    }}
+    """
 
     response = LLM.invoke(prompt)
 
     try:
 
-        result = json.loads(response.content)
+        cleaned = clean_json_response(
+            response.content
+        )
 
-        action = result.get("action", "")
-
-        if "/" in action:
-            action = action.split("/")[0]
-
-            result["action"] = action
-
-        return result
+        result = json.loads(
+            cleaned
+        )
 
 
-    except Exception:
+    except Exception as e:
+
+        print(
+            "Analyzer JSON ERROR:",
+            e
+        )
+
+        print(
+            response.content
+        )
+
+        return default_result()
+
+    # ----------------------------
+    # Normalize output
+    # ----------------------------
+
+    if result.get("intent") not in ALLOWED_INTENTS:
+        result["intent"] = "support"
+
+    if result.get("action") not in ALLOWED_ACTIONS:
+        result["action"] = "clarify"
+
+    # ----------------------------
+    # Deterministic rules
+    # ----------------------------
+
+    intent = result["intent"]
+    action = result["action"]
+
+    # greeting consistency
+
+    if intent == "greeting":
+
+        result["action"] = "greeting"
+        result["needs_clarification"] = False
 
 
-        print("FAILED TO PARSE:", response.content)
 
-        return {{
-            "intent": "support",
-            "action": "clarify",
-            "topic": None,
-            "is_new_topic": True,
-            "needs_clarification": True,
-            "clarification_reason": "parse_error"
-        }}
+    # irrelevant consistency
+
+    elif intent == "irrelevant":
+
+        result["action"] = "reject"
+        result["needs_clarification"] = False
+
+
+
+    # clarification continuation
+
+    elif (
+            conversation_mode == "clarification"
+            and len(latest_message.split()) >= 3
+    ):
+
+        result["intent"] = "support"
+        result["action"] = "rag"
+        result["needs_clarification"] = False
+
+
+
+    # support short messages
+
+    elif (
+            intent == "support"
+            and len(latest_message.split()) <= 2
+            and action == "rag"
+    ):
+
+        result["action"] = "clarify"
+        result["needs_clarification"] = True
+
+        if not result.get(
+                "clarification_reason"
+        ):
+            result["clarification_reason"] = (
+                "missing_information"
+            )
+
+    return result

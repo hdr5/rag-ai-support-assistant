@@ -14,12 +14,11 @@ load_dotenv()
 # =========================
 # ENTRY POINT (MAIN CHAT)
 # =========================
-def chat(query, language="Hebrew", session_id="default"):
+def chat(query, session_id="default"):
 
     if session_id not in SESSION_STORE:
         SESSION_STORE[session_id] = {
             "messages": [],
-            "language": language,
             "context": [],
             "session_id": session_id,
             "pending_clarification": None,
@@ -46,14 +45,13 @@ def chat(query, language="Hebrew", session_id="default"):
 # =========================
 # SLACK / HELP WRAPPER
 # =========================
-def ask_for_help(query: str, session_id: str = "default", language: str = "Hebrew"):
+def ask_for_help(query: str, session_id: str = "default"):
     """
     Wrapper for Slack or external integrations.
     """
 
     return chat(
         query=query,
-        language=language,
         session_id=session_id
     )
 

@@ -5,34 +5,19 @@ from config import LLM
 def generate_clarification(query, reason=None):
 
     prompt = f"""
-The user message is unclear.
+The user's message is unclear.
 
 User message:
 "{query}"
 
-Reason:
-{reason}
+Ask ONE short clarification question.
 
 Rules:
+- Ask only one question.
+- Do not assume missing information.
+- Do not answer the user.
+- Return only the question.
 
-- Ask ONE short clarification question
-- Be specific
-- Do NOT invent details
-- Do NOT assume places/entities/products
-- Sound natural
-
-Examples:
-
-"איך מגיעים למיכה"
-→ "למי או למה אתה מתכוון כשאתה אומר 'מיכה'?"
-
-"חשבוניות"
-→ "איזה מידע אתה צריך לגבי חשבוניות?"
-
-"לא עובד"
-→ "מה בדיוק לא עובד?"
-
-Return ONLY the clarification question.
 """
 
     response = LLM.invoke(prompt)

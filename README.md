@@ -169,7 +169,6 @@ The assistant contains an LLM-based conversation analyzer.
 It determines:
 
 - User intent
-- Active topic
 - Whether retrieval is required
 - Whether clarification is needed
 

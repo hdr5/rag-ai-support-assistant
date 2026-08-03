@@ -24,8 +24,8 @@ trimmer = trim_messages(
 project_dir = './'
 PDF_DATA_PATH = project_dir + "Data/Rag/"
 
-CHUNK_SIZE = 1200
-CHUNK_OVERLAP = 200
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 100
 
 MAX_TOKENS_TRIMMER = 2000
 TRIMMER_START_ON = "human"
