@@ -1,22 +1,24 @@
-#
-# def route(intent: str):
-#     if intent == "greeting":
-#         return "direct_answer"
-#
-#     if intent == "navigation_question":
-#         return "clarify"
-#
-#     if intent == "support_question":
-#         return "rag"
-#
-#     if intent == "irrelevant":
-#         return "reject"
-#ROUTER
-def route(intent):
-    if intent == "unclear":
-        return "clarify"
-    if intent == "irrelevant":
-        return "reject"
-    if intent == "clear_support_question":
-        return "rag"
+from typing import Dict
+
+ALLOWED_ACTIONS = {
+    "greeting",
+    "rag",
+    "clarify",
+    "reject"
+}
+
+
+def route(analysis: Dict) -> str:
+    """
+    Decide which handler should process the request.
+
+    The analyzer determines the intent.
+    The router determines the execution path.
+    """
+
+    action = analysis.get("action")
+
+    if action in ALLOWED_ACTIONS:
+        return action
+
     return "clarify"

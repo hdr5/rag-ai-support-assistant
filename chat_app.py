@@ -54,16 +54,3 @@ def ask_for_help(query: str, session_id: str = "default"):
         query=query,
         session_id=session_id
     )
-
-if __name__ == "__main__":
-
-    while True:
-
-        query = input("\nUser: ")
-
-        if query.lower() == "exit":
-            break
-
-        answer = chat(query)
-
-        print("\nAI:", answer)
