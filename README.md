@@ -1,343 +1,302 @@
-# RAG AI Support Assistant
+# 🤖 AI Customer Support RAG Assistant
 
-An AI-powered support assistant built using a **Retrieval-Augmented Generation (RAG)** architecture.
+An intelligent Retrieval-Augmented Generation (RAG) customer support assistant built with **Python**, **LangChain**, **FAISS**, **Ollama/OpenAI**, and **Slack**.
 
-The system combines **Large Language Models (LLMs)**, **vector search**, and **conversational workflows** to provide context-aware answers based on internal knowledge documents.
-
-The project demonstrates AI application development, document processing pipelines, semantic retrieval, prompt engineering, and external API integration.
+The assistant connects to Slack, understands user intent, retrieves relevant documentation, asks clarification questions when necessary, rewrites follow-up messages using conversation history, and generates grounded responses from company knowledge.
 
 ---
 
 # Features
 
-## AI Conversation Flow
-
-The assistant analyzes user messages and decides the appropriate workflow:
-
-- Answer questions using knowledge retrieval
-- Ask clarification questions for ambiguous requests
-- Handle greetings and general interactions
-- Reject irrelevant questions
-
----
-
-# Retrieval-Augmented Generation (RAG)
-
-The assistant uses a RAG pipeline to generate answers based on internal knowledge documents.
-
-```
-User Question
-      |
-      v
-Conversation Analyzer
-      |
-      v
-Intent Routing
-      |
-      v
-Document Retrieval
-      |
-      v
-FAISS Vector Search
-      |
-      v
-Context Injection
-      |
-      v
-LLM Response
-```
+- 💬 Slack chatbot integration
+- 🧠 Intent classification
+- 📚 Retrieval-Augmented Generation (RAG)
+- 🔍 Semantic document search using FAISS
+- ✍️ Query rewriting with conversation context
+- ❓ Intelligent clarification questions
+- 🚦 Conversation routing
+- 🧩 Modular handler architecture
+- 🔄 Local LLM support (Ollama)
+- ☁️ OpenAI support
+- 📄 PDF & TXT knowledge ingestion
 
 ---
 
 # Architecture
 
 ```
-                User
-                  |
-                  v
-        Conversation Analyzer
-                  |
-       +----------+----------+
-       |          |          |
-   Greeting   Clarify      RAG
-                             |
-                             v
-                    Document Retriever
-                             |
-                             v
-                       FAISS Vector DB
-                             |
-                             v
-                           LLM
-                             |
-                             v
-                         Response
+Slack User
+      │
+      ▼
+ Slack App
+      │
+      ▼
+Conversation State
+      │
+      ▼
+Analyzer
+(Intent Classification)
+      │
+      ▼
+Router
+      │
+      ├──────────────┐
+      │              │
+      ▼              ▼
+Greeting       Clarification
+Handler           Handler
+      │              │
+      └──────┬───────┘
+             ▼
+      Query Rewriter
+             │
+             ▼
+      Vector Retriever
+        (FAISS Index)
+             │
+             ▼
+        Retrieved Docs
+             │
+             ▼
+        Prompt Builder
+             │
+             ▼
+      LLM (Ollama/OpenAI)
+             │
+             ▼
+       Slack Response
 ```
-
----
-
-# Tech Stack
-
-## AI / LLM
-
-- OpenAI API
-- LangChain
-- LangGraph
-- Prompt Engineering
-- Retrieval-Augmented Generation (RAG)
-
-## Vector Search
-
-- FAISS
-- OpenAI Embeddings
-
-## Backend
-
-- Python
-- Session-based conversation management
-
-## Document Processing
-
-- PyPDFLoader
-- RecursiveCharacterTextSplitter
-
-## Integrations
-
-- Slack API
-
----
-
-# RAG Pipeline
-
-## 1. Document Ingestion
-
-Documents are processed and converted into searchable vector representations.
-
-```
-PDF Documents
-      |
-      v
-Document Loader
-      |
-      v
-Text Splitting
-      |
-      v
-Embedding Generation
-      |
-      v
-FAISS Vector Index
-```
-
-Implemented using:
-
-- PyPDFLoader
-- RecursiveCharacterTextSplitter
-- OpenAI Embeddings
-
----
-
-## 2. Semantic Retrieval
-
-User questions are converted into embeddings and matched against the vector database.
-
-The system retrieves relevant document chunks and provides them as context to the LLM.
-
-Example:
-
-```
-Question:
-"How do I reset my account?"
-
-          |
-          v
-
-Relevant knowledge chunks
-
-          |
-          v
-
-LLM generates an answer using retrieved context
-```
-
----
-
-# Conversational Intelligence
-
-The assistant contains an LLM-based conversation analyzer.
-
-It determines:
-
-- User intent
-- Whether retrieval is required
-- Whether clarification is needed
-
-Example:
-
-### Input
-
-```
-Invoice
-```
-
-### Assistant
-
-```
-What information do you need regarding invoices?
-```
-
----
-
-### Input
-
-```
-Hello
-```
-
-### Assistant
-
-```
-Hello! How can I help?
-```
-
----
-
-# Slack Integration
-
-The assistant can be accessed through Slack.
-
-Flow:
-
-```
-Slack Message
-
-      |
-
-Slack Bot
-
-      |
-
-AI Assistant Pipeline
-
-      |
-
-Generated Response
-```
-
-The Slack integration demonstrates connecting an AI workflow with an external communication platform.
 
 ---
 
 # Project Structure
 
 ```
-rag-ai-support-assistant
+rag-ai-support-assistant/
 
-├── rag
-│   ├── analyzer.py
-│   ├── clarification.py
-│   ├── ingester.py
-│   ├── pipeline.py
-│   ├── prompts.py
-│   ├── retriever.py
-│   └── router.py
-│
-├── Data
-│   └── knowledge documents
 │
 ├── chat_app.py
 ├── slack_app.py
 ├── config.py
 ├── models.py
 ├── requirements.txt
-└── .env.example
+│
+├── Data/
+│   └── Rag/
+│
+├── rag/
+│
+│   ├── analyzer.py
+│   ├── pipeline.py
+│   ├── router.py
+│   ├── query.py
+│   ├── prompts.py
+│   ├── retriever.py
+│   ├── clarification.py
+│   ├── ingester.py
+│
+│   └── handlers/
+│       ├── greeting.py
+│       ├── clarification.py
+│       ├── rag.py
+│       └── reject.py
+│
+└── vectorstore/
 ```
 
 ---
 
-# Installation
+# Conversation Pipeline
 
-## Clone Repository
+Every incoming Slack message goes through several stages.
 
-```bash
-git clone https://github.com/YOUR_USERNAME/rag-ai-support-assistant.git
+## 1. Intent Analysis
+
+The analyzer classifies the latest message into:
+
+- greeting
+- support
+- thanks
+- goodbye
+- irrelevant
+
+It also determines whether the request requires clarification before retrieval.
+
+---
+
+## 2. Routing
+
+The router decides which handler should process the request.
+
+Possible routes:
+
+- Greeting
+- Clarification
+- RAG
+- Reject
+
+---
+
+## 3. Clarification
+
+When a request is too short or ambiguous, the assistant asks a natural clarification question.
+
+Example:
+
+
+![img_1.png](img_1.png)
+
+
+
+## 4. Query Rewriting
+
+Follow-up questions are rewritten into standalone queries.
+
+Example
+
+
+![img_2.png](img_2.png)
+
+
+This improves retrieval quality.
+
+---
+
+## 5. Retrieval
+
+Relevant documentation is retrieved using
+
+- FAISS
+- LangChain
+- Embedding model
+
+Only the most relevant documents are sent to the LLM.
+
+---
+
+## 6. Response Generation
+
+The retrieved context and conversation history are combined into a prompt.
+
+The LLM produces a grounded answer based on the available documentation.
+
+---
+
+# Conversation Memory
+
+The assistant maintains conversation state including
+
+- previous messages
+- clarification mode
+- clarification attempts
+- rewritten queries
+
+This enables natural multi-turn conversations.
+
+---
+
+# Supported Models
+
+The project supports two providers.
+
+## Ollama
+
+Runs completely locally.
+
+Example models
+
+- llama3.2
+- mistral
+- qwen
+
+---
+
+## OpenAI
+
+Compatible with
+
+- GPT-4
+- GPT-4o
+- GPT-3.5 Turbo
+
+Switching providers only requires changing environment variables.
+
+---
+
+# Knowledge Base
+
+Documents are embedded into a FAISS vector database.
+
+Supported formats
+
+- PDF
+- TXT
+
+After new documents are added, the vector index can be rebuilt.
+
+---
+
+# Technologies
+
+- Python
+- LangChain
+- FAISS
+- Ollama
+- OpenAI
+- Slack Bolt SDK
+- Vector Embeddings
+
+---
+
+# Example Conversation
+
+![img_3.png](img_3.png)
+
+# Configuration
+
+Example environment variables
+
+```env
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=llama3.2
+
+EMBEDDING_PROVIDER=ollama
+OLLAMA_EMBEDDING_MODEL=embeddinggemma
+
+OPENAI_API_KEY=
+SLACK_BOT_TOKEN=
+SLACK_APP_TOKEN=
 ```
 
 ---
 
-## Install Dependencies
+# Highlights
 
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## Environment Variables
-
-Create a `.env` file in the project root:
-
-```
-OPENAI_API_KEY=your_openai_api_key
-
-SLACK_BOT_TOKEN=your_slack_bot_token
-
-SLACK_APP_TOKEN=your_slack_app_token
-```
-
----
-
-# Running the Application
-
-Run the assistant:
-
-```bash
-python chat_app.py
-```
-
-To run the Slack integration:
-
-```bash
-python slack_app.py
-```
-
----
-
-# Design Decisions
-
-## Why RAG?
-
-Instead of relying only on the LLM's general knowledge, the system retrieves relevant information from internal documents and provides additional context before generating a response.
-
-This helps reduce hallucinations and improves answer accuracy.
-
----
-
-## Why FAISS?
-
-FAISS enables efficient similarity search over document embeddings and provides a lightweight vector database solution for semantic retrieval.
+- Modular architecture
+- Separation of responsibilities
+- Context-aware conversations
+- Query rewriting
+- Clarification handling
+- Conversation routing
+- Local and cloud LLM support
+- Slack integration
+- Retrieval-Augmented Generation (RAG)
 
 ---
 
 # Future Improvements
 
-- Persistent conversation storage
-- Retrieval evaluation pipeline
-- Improved response evaluation metrics
-- Authentication and user management
-- Web-based chat interface
-- Streaming LLM responses
-- Support for additional LLM providers
+- Conversation summarization
+- Hybrid search (keyword + vector)
+- Reranking retrieved documents
+- Multi-language support
+- Streaming responses
+- Admin dashboard
+- Evaluation pipeline
+- Citation of retrieved sources
 
 ---
 
-# Author
+# License
 
-Developed as a software engineering project demonstrating:
-
-- AI application development
-- RAG architecture
-- LLM integration
-- Semantic search
-- Backend workflow design
-- External API integrations
+This project is intended for educational and portfolio purposes.
